@@ -6,11 +6,14 @@ import Footer from "./components/Footer";
 import ProductDetailModal from "./components/ProductDetailModal";
 import SignInModal from "./components/SignInModal";
 import CartPage from "./components/CartPage";
+import LocationPage from "./components/LocationPage";
+import SearchDrawer from "./components/SearchDrawer";
+import HomeSections from "./components/HomeSections";
 import { PRODUCTS } from "./data/products";
 import { useStore } from "./context/StoreContext";
 
 export default function App() {
-  const { category, query } = useStore();
+  const { category, query, locationOpen } = useStore();
 
   const q = query.trim().toLowerCase();
   const products = PRODUCTS.filter(
@@ -21,12 +24,25 @@ export default function App() {
   return (
     <div className="min-h-screen bg-white text-[#111111]">
       <Header />
-      <Hero />
-      {category === "About Us" ? <AboutSection /> : <ProductGrid products={products} heading={heading} />}
+      {locationOpen ? (
+        <LocationPage />
+      ) : (
+        <>
+          <Hero />
+          {category === "About Us" ? (
+            <AboutSection />
+          ) : category || q ? (
+            <ProductGrid products={products} heading={heading} />
+          ) : (
+            <HomeSections />
+          )}
+        </>
+      )}
       <Footer />
       <ProductDetailModal />
       <SignInModal />
       <CartPage />
+      <SearchDrawer />
     </div>
   );
 }

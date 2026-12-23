@@ -78,7 +78,7 @@ export default function SignInModal() {
         </button>
 
         <div className="flex justify-center mb-5">
-          <CircularBadge size={84} />
+          <CircularBadge size={92} />
         </div>
 
         {user ? (
