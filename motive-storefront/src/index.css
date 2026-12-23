@@ -1,0 +1,6 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..900&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { background: #FFFFFF; color: #111111; }
