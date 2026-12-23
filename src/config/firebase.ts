@@ -15,10 +15,10 @@ export const firebaseConfig = {
   measurementId: "G-FD8K13GH9Y",
 };
 
-// Paste your Google OAuth 2.0 Web Client ID (Firebase Console -> Authentication -> Sign-in method -> Google -> Web SDK configuration)
+// Google OAuth 2.0 Web Client ID
 export const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-  "667386414588-YOUR_OAUTH_CLIENT_ID.apps.googleusercontent.com";
+  "667386414588-o6b6ofm5karapd0t3mgcndtk8c5jea9s.apps.googleusercontent.com";
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
