@@ -4,9 +4,9 @@ import ProductCard from "./ProductCard";
 export function matchesFilter(p: Product, category: string | null): boolean {
   if (!category) return true;
   if (category === "Shop the Season") return !!p.isNew;
-  if (category === "Kids'") return !!p.forKids;
-  if (category === "Men's") return !p.forKids;
-  if (category === "Women's") return !p.forKids;
+  if (category === "Kids'") return !!p.forKids || p.category === "Kids'";
+  if (category === "Men's") return !p.forKids && p.category !== "Women's" && p.category !== "Kids'";
+  if (category === "Women's") return !p.forKids && p.category !== "Men's" && p.category !== "Kids'";
   if (category === "Sale") return !!p.onSale;
   if (category === "Footwear" || category === "Bags & Gear") return p.category === category;
   return true;

@@ -1,12 +1,11 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import CircularBadge from "./CircularBadge";
-import { PRODUCTS } from "../data/products";
 import { useStore } from "../context/StoreContext";
 
 export default function CartPage() {
-  const { cartOpen, closeCart, saved, toggleSaved, user, openSignIn } = useStore();
-  const items = PRODUCTS.filter((p) => saved.includes(p.id));
+  const { products, cartOpen, closeCart, saved, toggleSaved, user, openSignIn } = useStore();
+  const items = products.filter((p) => saved.includes(p.id));
 
   useEffect(() => {
     if (!cartOpen) return;

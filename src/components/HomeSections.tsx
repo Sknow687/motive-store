@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Check } from "lucide-react";
-import { PRODUCTS } from "../data/products";
 import { useStore } from "../context/StoreContext";
 import type { Category, Product } from "../types/product";
 
@@ -143,7 +142,7 @@ function CarouselCard({
 }
 
 export default function HomeSections() {
-  const { setCategory, setQuery } = useStore();
+  const { products, setCategory, setQuery } = useStore();
   const [activeTab, setActiveTab] = useState<TabKey>("Women's");
   const [page, setPage] = useState(1);
 
@@ -154,17 +153,17 @@ export default function HomeSections() {
 
   const getTabProducts = (tab: TabKey): Product[] => {
     if (tab === "Kids'") {
-      return interleaveByCategory(PRODUCTS.filter((p) => !!p.forKids)).slice(0, 24);
+      return interleaveByCategory(products.filter((p) => !!p.forKids || p.category === "Kids'")).slice(0, 24);
     }
-    const adult = PRODUCTS.filter((p) => !p.forKids);
+    const adult = products.filter((p) => !p.forKids && p.category !== "Kids'");
     if (tab === "Women's") {
-      return interleaveByCategory(adult, false).slice(0, 24);
+      return interleaveByCategory(adult.filter((p) => p.category !== "Men's"), false).slice(0, 24);
     }
-    return interleaveByCategory([...adult].reverse(), true).slice(0, 24);
+    return interleaveByCategory(adult.filter((p) => p.category !== "Women's").reverse(), true).slice(0, 24);
   };
 
   const tabProducts = getTabProducts(activeTab);
-  const holidayFavorites = interleaveByCategory(PRODUCTS.filter((p) => p.isNew)).slice(0, 18);
+  const holidayFavorites = interleaveByCategory(products.filter((p) => p.isNew)).slice(0, 18);
 
   const jumpToCategory = (category: string) => {
     setQuery("");

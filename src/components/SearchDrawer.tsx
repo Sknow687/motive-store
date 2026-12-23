@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Search, X, ChevronLeft, ChevronRight } from "lucide-react";
-import { PRODUCTS } from "../data/products";
 import { useStore } from "../context/StoreContext";
 
 const POPULAR_SEARCHES = ["PUFFER JACKET", "FLEECE", "SNEAKERS", "WINTER BOOTS", "BACKPACK"];
 
 export default function SearchDrawer() {
   const {
+    products,
     searchOpen,
     closeSearch,
     openProduct,
@@ -36,11 +36,11 @@ export default function SearchDrawer() {
 
   const trimmed = input.trim().toLowerCase();
   const matches = trimmed
-    ? PRODUCTS.filter((p) => {
+    ? products.filter((p) => {
         const haystack = `${p.brand} ${p.title} ${p.category} ${p.note}`.toLowerCase();
         return haystack.includes(trimmed);
       })
-    : PRODUCTS.slice(0, 8);
+    : products.slice(0, 8);
 
   const scrollCarousel = (direction: -1 | 1) => {
     scrollRef.current?.scrollBy({ left: direction * 260, behavior: "smooth" });

@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Product } from "../types/product";
+import { PRODUCTS } from "../data/products";
 import { isValidRegion, type RegionCode } from "../components/LocationPage";
+import { isOwnerEmail } from "../config/owner";
+import { signOutFirebase } from "../config/firebase";
 
 export interface User {
   first: string;
@@ -8,7 +11,29 @@ export interface User {
   email: string;
 }
 
+export type SeasonalTheme =
+  | "Auto"
+  | "New Year"
+  | "Summer"
+  | "Thanksgiving"
+  | "Christmas"
+  | "Default";
+
 interface StoreState {
+  products: Product[];
+  addCatalogProduct: (item: Product) => void;
+  updateCatalogProduct: (id: string, patch: Partial<Product>) => void;
+  deleteCatalogProduct: (id: string) => void;
+  importCatalogProducts: (items: Product[], mode?: "replace" | "append") => void;
+  resetCatalogProducts: () => void;
+
+  seasonalTheme: SeasonalTheme;
+  setSeasonalTheme: (theme: SeasonalTheme) => void;
+
+  catalogManagerOpen: boolean;
+  openCatalogManager: () => void;
+  closeCatalogManager: () => void;
+
   saved: string[];
   toggleSaved: (id: string) => void;
   user: User | null;
@@ -45,6 +70,17 @@ interface StoreState {
 
 const StoreContext = createContext<StoreState | null>(null);
 
+const CATALOG_STORAGE_KEY = "motive:catalog_products_v1";
+const SEASONAL_STORAGE_KEY = "motive:seasonal_theme_v1";
+const VALID_SEASONS: SeasonalTheme[] = [
+  "Auto",
+  "New Year",
+  "Summer",
+  "Thanksgiving",
+  "Christmas",
+  "Default",
+];
+
 function readSaved(): string[] {
   try {
     const raw = localStorage.getItem("motive:saved");
@@ -53,6 +89,7 @@ function readSaved(): string[] {
     return [];
   }
 }
+
 function readUser(): User | null {
   try {
     const raw = localStorage.getItem("motive:user");
@@ -61,6 +98,7 @@ function readUser(): User | null {
     return null;
   }
 }
+
 function readRegion(): RegionCode {
   try {
     const raw = localStorage.getItem("motive:region");
@@ -72,7 +110,31 @@ function readRegion(): RegionCode {
   }
 }
 
+function readCatalog(): Product[] {
+  try {
+    const raw = localStorage.getItem(CATALOG_STORAGE_KEY);
+    if (!raw) return PRODUCTS;
+    const parsed = JSON.parse(raw) as Product[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : PRODUCTS;
+  } catch {
+    return PRODUCTS;
+  }
+}
+
+function readSeasonalTheme(): SeasonalTheme {
+  try {
+    const raw = localStorage.getItem(SEASONAL_STORAGE_KEY) as SeasonalTheme | null;
+    return raw && VALID_SEASONS.includes(raw) ? raw : "Auto";
+  } catch {
+    return "Auto";
+  }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const [products, setProducts] = useState<Product[]>(readCatalog);
+  const [seasonalTheme, setSeasonalThemeState] = useState<SeasonalTheme>(readSeasonalTheme);
+  const [catalogManagerOpen, setCatalogManagerOpen] = useState(false);
+
   const [saved, setSaved] = useState<string[]>(readSaved);
   const [user, setUserState] = useState<User | null>(readUser);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
@@ -87,13 +149,72 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     localStorage.setItem("motive:saved", JSON.stringify(saved));
   }, [saved]);
+
   useEffect(() => {
     if (user) localStorage.setItem("motive:user", JSON.stringify(user));
     else localStorage.removeItem("motive:user");
   }, [user]);
+
   useEffect(() => {
     localStorage.setItem("motive:region", region);
   }, [region]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SEASONAL_STORAGE_KEY, seasonalTheme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [seasonalTheme]);
+
+  const persistCatalog = (next: Product[]) => {
+    try {
+      localStorage.setItem(CATALOG_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const addCatalogProduct = (item: Product) => {
+    setProducts((prev) => {
+      const next = [item, ...prev];
+      persistCatalog(next);
+      return next;
+    });
+  };
+
+  const updateCatalogProduct = (id: string, patch: Partial<Product>) => {
+    setProducts((prev) => {
+      const next = prev.map((p) => (p.id === id ? { ...p, ...patch } : p));
+      persistCatalog(next);
+      return next;
+    });
+  };
+
+  const deleteCatalogProduct = (id: string) => {
+    setProducts((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      persistCatalog(next);
+      return next;
+    });
+  };
+
+  const importCatalogProducts = (items: Product[], mode: "replace" | "append" = "append") => {
+    setProducts((prev) => {
+      const next = mode === "replace" ? items : [...items, ...prev];
+      persistCatalog(next);
+      return next;
+    });
+  };
+
+  const resetCatalogProducts = () => {
+    setProducts(PRODUCTS);
+    try {
+      localStorage.removeItem(CATALOG_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const setRegion = (code: RegionCode) => {
     if (code !== region) {
@@ -105,12 +226,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleSaved = (id: string) =>
     setSaved((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
+  const signOut = () => {
+    setCatalogManagerOpen(false);
+    setUserState(null);
+    void signOutFirebase();
+  };
+
+  const openCatalogManager = () => {
+    if (isOwnerEmail(user?.email)) {
+      setCatalogManagerOpen(true);
+    }
+  };
+
   const value: StoreState = {
+    products,
+    addCatalogProduct,
+    updateCatalogProduct,
+    deleteCatalogProduct,
+    importCatalogProducts,
+    resetCatalogProducts,
+    seasonalTheme,
+    setSeasonalTheme: setSeasonalThemeState,
+    catalogManagerOpen,
+    openCatalogManager,
+    closeCatalogManager: () => setCatalogManagerOpen(false),
     saved,
     toggleSaved,
     user,
     setUser: setUserState,
-    signOut: () => setUserState(null),
+    signOut,
     activeProduct,
     openProduct: setActiveProduct,
     closeProduct: () => setActiveProduct(null),

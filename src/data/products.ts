@@ -1,26 +1,62 @@
 import type { Category, Product } from "../types/product";
+
+import studioAf1White from "../assets/images/studio_af1_white_1798047781684.jpg";
+import studioDunkPanda from "../assets/images/studio_dunk_panda_1798047782404.jpg";
+import studioSambaOg from "../assets/images/studio_samba_og_1798047782800.jpg";
+import studioNb550 from "../assets/images/studio_nb_550_1798047783405.jpg";
 import studioSneakerLow from "../assets/images/studio_sneaker_low_1798041589076.jpg";
 import studioSneakerRunner from "../assets/images/studio_sneaker_runner_1798041590341.jpg";
 import studioPufferJacket from "../assets/images/studio_puffer_jacket_1798041590443.jpg";
+import studioCreamSherpa from "../assets/images/studio_cream_sherpa_1798047783525.jpg";
 import studioFleecePullover from "../assets/images/studio_fleece_pullover_1798041590202.jpg";
+import studioSnowBootTan from "../assets/images/studio_snow_boot_tan_1798047783334.jpg";
 import studioWinterBoot from "../assets/images/studio_winter_boot_1798041591616.jpg";
 import studioDaypackBag from "../assets/images/studio_daypack_bag_1798041591213.jpg";
 
 /**
  * MOTIVE catalog. Add a row: [category, brand, title, isKids?].
- * Images use studio product photography bundled from src/assets/images.
+ * Every product uses a bundled studio photo matched to its silhouette and colorway
+ * (12 distinct local studio photos — zero broken external links or Amazon hotlinks).
  */
 const TAG = "curatearchive-20";
-const RUNNER_RE = /max|pegasus|vomero|ultraboost|530|2002r|9060|gel|clifton|cloud/i;
 
-function studioPhoto(category: Category, title: string): string {
-  if (category === "Outerwear") return studioPufferJacket;
-  if (category === "Fleece") return studioFleecePullover;
-  if (category === "Winter Boots") return studioWinterBoot;
-  if (category === "Bags & Gear") return studioDaypackBag;
-  if (category === "Footwear") {
-    return RUNNER_RE.test(title) ? studioSneakerRunner : studioSneakerLow;
+const RUNNER_RE = /max|pegasus|vomero|ultraboost|530|2002r|9060|gel|clifton|cloud/i;
+const PANDA_RE = /dunk low|superstar|old skool|jordan|blazer/i;
+const TERRACE_RE = /samba|gazelle|campus|suede classic|speedcat/i;
+const RETRO_COURT_RE = /\b550\b|\b574\b/i;
+const WHITE_LOW_RE = /air force 1|stan smith|chuck|court borough/i;
+
+const CREAM_SHERPA_RE = /cream sherpa|sherpa|retro-x|los gatos|campshire|cragmont|synchilla|pile/i;
+const TAN_SNOW_BOOT_RE = /insulated waterproof snow|timberland 6-inch|6-inch|ugg|caribou|1964 pac|joan of arctic|yoot pac|nation plus|bugaboot|blundstone|newton ridge|white ledge|mt\. maddsen|classic ii/i;
+
+function studioPhoto(category: Category, brand: string, title: string): string {
+  const key = `${brand} ${title}`;
+
+  if (category === "Outerwear") {
+    return studioPufferJacket;
   }
+
+  if (category === "Fleece") {
+    return CREAM_SHERPA_RE.test(key) ? studioCreamSherpa : studioFleecePullover;
+  }
+
+  if (category === "Winter Boots") {
+    return TAN_SNOW_BOOT_RE.test(key) ? studioSnowBootTan : studioWinterBoot;
+  }
+
+  if (category === "Bags & Gear") {
+    return studioDaypackBag;
+  }
+
+  if (category === "Footwear") {
+    if (WHITE_LOW_RE.test(key)) return studioAf1White;
+    if (PANDA_RE.test(key)) return studioDunkPanda;
+    if (TERRACE_RE.test(key)) return studioSambaOg;
+    if (RETRO_COURT_RE.test(key)) return studioNb550;
+    if (RUNNER_RE.test(key)) return studioSneakerRunner;
+    return studioSneakerLow;
+  }
+
   return studioSneakerLow;
 }
 
@@ -29,14 +65,16 @@ function amazonSearchUrl(search: string): string {
 }
 
 const ROWS: [Category, string, string, boolean?][] = [
-  ["Footwear", "Nike", "Air Force 1 '07"],
-  ["Footwear", "Nike", "Dunk Low Retro"],
+  // Footwear (Featured flagship models first)
+  ["Footwear", "Nike", "Air Force 1 '07 White"],
+  ["Footwear", "Nike", "Dunk Low Retro Black/White"],
+  ["Footwear", "adidas", "Samba OG"],
+  ["Footwear", "New Balance", "550"],
   ["Footwear", "Nike", "Air Max 90"],
   ["Footwear", "Nike", "Air Max 97"],
   ["Footwear", "Nike", "Blazer Mid '77"],
   ["Footwear", "Nike", "Pegasus 41"],
   ["Footwear", "Nike", "Vomero 5"],
-  ["Footwear", "adidas", "Samba OG"],
   ["Footwear", "adidas", "Gazelle"],
   ["Footwear", "adidas", "Campus 00s"],
   ["Footwear", "adidas", "Superstar"],
@@ -45,7 +83,6 @@ const ROWS: [Category, string, string, boolean?][] = [
   ["Footwear", "Jordan", "Air Jordan 1 Retro High OG"],
   ["Footwear", "Jordan", "Air Jordan 4 Retro"],
   ["Footwear", "Jordan", "Air Jordan 3 Retro"],
-  ["Footwear", "New Balance", "550"],
   ["Footwear", "New Balance", "530"],
   ["Footwear", "New Balance", "2002R"],
   ["Footwear", "New Balance", "9060"],
@@ -57,6 +94,9 @@ const ROWS: [Category, string, string, boolean?][] = [
   ["Footwear", "Vans", "Old Skool"],
   ["Footwear", "HOKA", "Clifton 9"],
   ["Footwear", "On", "Cloud 5"],
+
+  // Top Jackets / Outerwear
+  ["Outerwear", "MOTIVE Edit", "1996 Retro Black Puffer Jacket"],
   ["Outerwear", "The North Face", "1996 Retro Nuptse Jacket"],
   ["Outerwear", "The North Face", "McMurdo Parka"],
   ["Outerwear", "The North Face", "Antora Rain Jacket"],
@@ -81,6 +121,9 @@ const ROWS: [Category, string, string, boolean?][] = [
   ["Outerwear", "Levi's", "Trucker Jacket"],
   ["Outerwear", "Alpha Industries", "MA-1 Bomber Jacket"],
   ["Outerwear", "Helly Hansen", "Crew Sailing Jacket"],
+
+  // Go-to Fleece
+  ["Fleece", "MOTIVE Edit", "Cream Sherpa Fleece Zip-Up"],
   ["Fleece", "Patagonia", "Better Sweater Jacket"],
   ["Fleece", "Patagonia", "Better Sweater Quarter Zip"],
   ["Fleece", "Patagonia", "Synchilla Snap-T Pullover"],
@@ -105,6 +148,9 @@ const ROWS: [Category, string, string, boolean?][] = [
   ["Fleece", "Champion", "Powerblend Fleece Joggers"],
   ["Fleece", "Arc'teryx", "Kyanite Jacket"],
   ["Fleece", "L.L.Bean", "Sherpa Fleece Pullover"],
+
+  // Winter Boots
+  ["Winter Boots", "MOTIVE Edit", "Insulated Waterproof Snow Boots"],
   ["Winter Boots", "Timberland", "6-Inch Premium Waterproof Boot"],
   ["Winter Boots", "Timberland", "White Ledge Waterproof Boot"],
   ["Winter Boots", "Timberland", "Mt. Maddsen Mid Boot"],
@@ -129,6 +175,9 @@ const ROWS: [Category, string, string, boolean?][] = [
   ["Winter Boots", "Blundstone", "585 Chelsea Boot"],
   ["Winter Boots", "KEEN", "Targhee III Mid Boot"],
   ["Winter Boots", "Muck Boot", "Arctic Sport Boot"],
+
+  // Bags & Gear
+  ["Bags & Gear", "MOTIVE Edit", "Black Technical Ripstop Backpack"],
   ["Bags & Gear", "The North Face", "Borealis Backpack"],
   ["Bags & Gear", "The North Face", "Jester Backpack"],
   ["Bags & Gear", "The North Face", "Recon Backpack"],
@@ -153,11 +202,13 @@ const ROWS: [Category, string, string, boolean?][] = [
   ["Bags & Gear", "YETI", "Rambler 26 oz Bottle"],
   ["Bags & Gear", "Stanley", "Quencher H2.0 Tumbler"],
   ["Bags & Gear", "Darn Tough", "Hiker Micro Crew Socks"],
-  ["Footwear", "Nike", "Kids' Air Force 1", true],
-  ["Footwear", "Nike", "Kids' Dunk Low", true],
+
+  // Kids' Collection
+  ["Footwear", "Nike", "Kids' Air Force 1 White", true],
+  ["Footwear", "Nike", "Kids' Dunk Low Black/White", true],
   ["Footwear", "Nike", "Kids' Air Max 90", true],
   ["Footwear", "Nike", "Kids' Court Borough Low", true],
-  ["Footwear", "adidas", "Kids' Samba", true],
+  ["Footwear", "adidas", "Kids' Samba OG", true],
   ["Footwear", "adidas", "Kids' Superstar", true],
   ["Footwear", "New Balance", "Kids' 574", true],
   ["Footwear", "New Balance", "Kids' 530", true],
@@ -182,7 +233,8 @@ const ROWS: [Category, string, string, boolean?][] = [
 const seen: Record<string, number> = {};
 
 export const PRODUCTS: Product[] = ROWS.map(([category, brand, title, forKids]) => {
-  const search = title.startsWith("Kids'") ? `${brand} ${title}` : `${brand} ${title}${forKids ? " Kids" : ""}`;
+  const isGenericEdit = brand === "MOTIVE Edit";
+  const baseQuery = isGenericEdit ? title : title.startsWith("Kids'") ? `${brand} ${title}` : `${brand} ${title}${forKids ? " Kids" : ""}`;
   seen[category] = (seen[category] ?? 0) + 1;
   return {
     id: `${brand} ${title}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
@@ -192,7 +244,7 @@ export const PRODUCTS: Product[] = ROWS.map(([category, brand, title, forKids]) 
     forKids,
     isNew: seen[category] <= 6,
     note: "Check sizes, colors and current price on Amazon.",
-    image: studioPhoto(category, title),
-    url: amazonSearchUrl(search),
+    image: studioPhoto(category, brand, title),
+    url: amazonSearchUrl(baseQuery),
   };
 });

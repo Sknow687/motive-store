@@ -11,11 +11,23 @@ import ProductDetailModal from "./components/ProductDetailModal";
 import SignInModal from "./components/SignInModal";
 import CartPage from "./components/CartPage";
 import MobileApp from "./components/MobileApp";
-import { PRODUCTS } from "./data/products";
+import CatalogManager from "./components/CatalogManager";
+import { isOwnerEmail } from "./config/owner";
 import { useStore } from "./context/StoreContext";
 
 export default function App() {
-  const { category, query, locationOpen, activeProduct, closeProduct } = useStore();
+  const {
+    products: catalogProducts,
+    category,
+    query,
+    locationOpen,
+    activeProduct,
+    closeProduct,
+    user,
+    catalogManagerOpen,
+    closeCatalogManager,
+    openSignIn,
+  } = useStore();
   const prevNavRef = useRef({ category, query, locationOpen });
 
   useEffect(() => {
@@ -26,44 +38,59 @@ export default function App() {
     }
   }, [category, query, locationOpen, activeProduct, closeProduct]);
 
+  const showCatalogManager = catalogManagerOpen && isOwnerEmail(user?.email);
+
   const q = query.trim().toLowerCase();
-  const products = PRODUCTS.filter(
+  const products = catalogProducts.filter(
     (p) => matchesFilter(p, category) && `${p.brand} ${p.title} ${p.category === "Outerwear" ? "Jackets" : p.category}`.toLowerCase().includes(q)
   );
   const heading = category ?? (q ? `Results for "${query}"` : "Shop All");
 
   return (
     <div className="min-h-screen bg-white text-[#111111]">
-      {/* Dedicated Mobile App Experience (< 768px) */}
-      <div className="md:hidden">
-        <MobileApp />
-      </div>
+      {showCatalogManager && (
+        <CatalogManager
+          onBackToAccount={() => {
+            closeCatalogManager();
+            if (window.innerWidth >= 768) {
+              openSignIn();
+            }
+          }}
+        />
+      )}
 
-      {/* Desktop Layout (100% Untouched, >= 768px) */}
-      <div className="hidden md:block min-h-screen bg-white text-[#111111]">
-        <Header />
-        {locationOpen ? (
-          <LocationPage />
-        ) : activeProduct ? (
-          <ProductDetailModal />
-        ) : (
-          <>
-            <Hero />
-            {category === "About Us" ? (
-              <AboutSection />
-            ) : category || q ? (
-              <ProductGrid products={products} heading={heading} />
-            ) : (
-              <HomeSections />
-            )}
-          </>
-        )}
-        <Footer />
-      </div>
+      <div className={showCatalogManager ? "hidden" : ""}>
+        {/* Dedicated Mobile App Experience (< 768px) */}
+        <div className="md:hidden">
+          <MobileApp />
+        </div>
 
-      <SearchDrawer />
-      <SignInModal />
-      <CartPage />
+        {/* Desktop Layout (100% Untouched, >= 768px) */}
+        <div className="hidden md:block min-h-screen bg-white text-[#111111]">
+          <Header />
+          {locationOpen ? (
+            <LocationPage />
+          ) : activeProduct ? (
+            <ProductDetailModal />
+          ) : (
+            <>
+              <Hero />
+              {category === "About Us" ? (
+                <AboutSection />
+              ) : category || q ? (
+                <ProductGrid products={products} heading={heading} />
+              ) : (
+                <HomeSections />
+              )}
+            </>
+          )}
+          <Footer />
+        </div>
+
+        <SearchDrawer />
+        <SignInModal />
+        <CartPage />
+      </div>
     </div>
   );
 }

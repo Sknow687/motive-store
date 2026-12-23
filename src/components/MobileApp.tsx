@@ -14,9 +14,10 @@ import {
   User,
   Zap,
 } from "lucide-react";
-import { PRODUCTS } from "../data/products";
+import { isOwnerEmail } from "../config/owner";
 import { useStore } from "../context/StoreContext";
 import CircularBadge from "./CircularBadge";
+import SignInFlow from "./SignInFlow";
 import type { Category, Product } from "../types/product";
 
 import shopCollageImg from "../assets/images/mobile_shop_collage_1798045819165.jpg";
@@ -182,90 +183,6 @@ function TabHomeIcon({ active, dark }: { active: boolean; dark: boolean }) {
   );
 }
 
-/* 1. Mobile Sign-In / Guest Screen */
-function MobileSignInScreen({
-  lang,
-  onComplete,
-}: {
-  lang: MobileLang;
-  onComplete: () => void;
-}) {
-  const { setUser } = useStore();
-  const [email, setEmail] = useState("");
-  const [error, setError] = useState("");
-  const t = COPY[lang];
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(trimmed)) {
-      setError(lang === "ES" ? "Ingresa un correo electrónico válido." : "Please enter a valid email address.");
-      return;
-    }
-    const localName = trimmed.split("@")[0].replace(/[._-]+/g, " ");
-    const first = localName.charAt(0).toUpperCase() + localName.slice(1);
-    setUser({ first, last: "", email: trimmed });
-    setError("");
-    onComplete();
-  };
-
-  return (
-    <div className="min-h-dvh w-full bg-white text-[#111111] flex flex-col px-6 pt-12 pb-10">
-      {/* Top-center existing MOTIVE circular expedition crest logo */}
-      <div className="flex flex-col items-center gap-2.5">
-        <CircularBadge size={72} />
-        <span className="text-[20px] font-black tracking-tight text-[#111111] leading-none">
-          MOTIVE
-        </span>
-      </div>
-
-      <h1 className="text-[26px] font-black tracking-tight text-[#111111] text-center mt-5">
-        {t.signInHeading}
-      </h1>
-
-      {/* Rounded Royal-Blue MOTIVE Pass Card */}
-      <div className="bg-[#1E3A8A] text-white rounded-xl p-5 flex items-center gap-4 mt-6">
-        <CircularPassBadge size={54} />
-        <p className="text-[13px] leading-snug text-white/95">{t.passBlurb}</p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col" noValidate>
-        <label htmlFor="mobile-signin-email" className="text-[12px] font-semibold text-neutral-700">
-          Email*
-        </label>
-        <input
-          id="mobile-signin-email"
-          type="email"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            if (error) setError("");
-          }}
-          placeholder="name@example.com"
-          autoComplete="email"
-          className="mt-1.5 w-full bg-transparent border-b border-neutral-400 focus:border-black py-2.5 text-[15px] text-[#111111] placeholder:text-neutral-400 rounded-none focus:outline-none"
-        />
-        {error && <p className="text-[12px] text-red-600 mt-2">{error}</p>}
-
-        <button
-          type="submit"
-          className="mt-7 h-12 w-full rounded-full bg-black hover:bg-neutral-900 text-white text-[14px] font-semibold transition-colors"
-        >
-          {t.continueBtn}
-        </button>
-      </form>
-
-      <button
-        type="button"
-        onClick={onComplete}
-        className="mt-5 self-center text-[13px] font-medium text-neutral-800 underline underline-offset-4 hover:text-black"
-      >
-        {t.continueGuest}
-      </button>
-    </div>
-  );
-}
-
 function MobileProductCard({
   product,
   dark,
@@ -275,7 +192,9 @@ function MobileProductCard({
 }) {
   const { saved, toggleSaved, openProduct } = useStore();
   const isSaved = saved.includes(product.id);
-  const swatches = SWATCH_MAP[product.category] ?? SWATCH_MAP.Footwear;
+  const swatches = product.colorways?.length
+    ? product.colorways.map((hex, i) => ({ name: `Color ${i + 1}`, hex }))
+    : (SWATCH_MAP[product.category] ?? SWATCH_MAP.Footwear);
   const [swatchIdx, setSwatchIdx] = useState(0);
 
   return (
@@ -363,13 +282,15 @@ function MobileProductDetail({
   product: Product;
   dark: boolean;
 }) {
-  const { openProduct, closeProduct, saved, toggleSaved } = useStore();
+  const { products, openProduct, closeProduct, saved, toggleSaved } = useStore();
   const [colorIdx, setColorIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState("");
   const [photoIdx, setPhotoIdx] = useState(0);
 
   const isSaved = saved.includes(product.id);
-  const colors = SWATCH_MAP[product.category] ?? SWATCH_MAP.Footwear;
+  const colors = product.colorways?.length
+    ? product.colorways.map((hex, i) => ({ name: `Color ${i + 1}`, hex }))
+    : (SWATCH_MAP[product.category] ?? SWATCH_MAP.Footwear);
   const activeColor = colors[colorIdx] ?? colors[0];
   const sizes = getSizes(product);
   const view = PHOTO_VIEWS[photoIdx % PHOTO_VIEWS.length];
@@ -382,10 +303,10 @@ function MobileProductDetail({
   }, [product.id]);
 
   const pairs = useMemo(() => {
-    return PRODUCTS.filter(
+    return products.filter(
       (item) => item.id !== product.id && item.category !== product.category && !item.forKids === !product.forKids
     ).slice(0, 2);
-  }, [product]);
+  }, [products, product]);
 
   const bg = dark ? "bg-neutral-950 text-white" : "bg-white text-[#111111]";
   const bar = dark ? "bg-neutral-950 border-neutral-800" : "bg-white border-neutral-200";
@@ -582,7 +503,7 @@ function MobileProductDetail({
 }
 
 export default function MobileApp() {
-  const { saved, user, signOut, activeProduct, openSearch, openCart } = useStore();
+  const { products, saved, user, signOut, activeProduct, openSearch, openCart, openCatalogManager } = useStore();
 
   const [stage, setStage] = useState<AppStage>("signin");
   const [tab, setTab] = useState<MobileTab>("home");
@@ -599,20 +520,28 @@ export default function MobileApp() {
 
   const gridProducts = useMemo(() => {
     const q = shopSearch.trim().toLowerCase();
-    return PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       if (shopView === "saved" && !saved.includes(p.id)) return false;
       if (shopView === "grid") {
-        if (gridFilter === "Kids'" && !p.forKids) return false;
+        if (gridFilter === "Kids'" && !(p.forKids || p.category === "Kids'")) return false;
         if (gridFilter !== "All" && gridFilter !== "Kids'" && p.category !== gridFilter) return false;
       }
       if (!q) return true;
       return `${p.brand} ${p.title} ${p.category === "Outerwear" ? "Jackets" : p.category}`.toLowerCase().includes(q);
     });
-  }, [shopView, gridFilter, shopSearch, saved]);
+  }, [products, shopView, gridFilter, shopSearch, saved]);
 
-  // 1. Mobile Sign-In / Guest Screen
+  // 1. Mobile Sign-In / 3-Step Verification Flow
   if (stage === "signin") {
-    return <MobileSignInScreen lang={lang} onComplete={() => setStage("app")} />;
+    return (
+      <SignInFlow
+        variant="mobile"
+        onComplete={(mode) => {
+          setTab(mode === "member" ? "account" : "home");
+          setStage("app");
+        }}
+      />
+    );
   }
 
   // Product Detail Page when any card is tapped
@@ -812,7 +741,7 @@ export default function MobileApp() {
                 }}
                 className="w-full py-4 flex items-center justify-between text-left"
               >
-                <span className="text-[15px] font-semibold">All ({PRODUCTS.length})</span>
+                <span className="text-[15px] font-semibold">All ({products.length})</span>
                 <ChevronRight size={18} className={mutedText} />
               </button>
               <button
@@ -1047,7 +976,7 @@ export default function MobileApp() {
               </button>
             </div>
 
-            {/* Saved Favorites Row */}
+            {/* Saved Favorites Row (+ Owner-only Manage Catalog) */}
             <div className={`border-t border-b divide-y ${rowBorder}`}>
               <button
                 type="button"
@@ -1064,6 +993,21 @@ export default function MobileApp() {
                 </span>
                 <ChevronRight size={18} className={mutedText} />
               </button>
+              {isOwnerEmail(user?.email) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    openCatalogManager();
+                    window.scrollTo({ top: 0 });
+                  }}
+                  className="w-full py-4 flex items-center justify-between text-left"
+                >
+                  <span className="text-[15px] font-semibold">
+                    Manage Catalog ({products.length})
+                  </span>
+                  <ChevronRight size={18} className={mutedText} />
+                </button>
+              )}
             </div>
 
             {/* Settings Section */}

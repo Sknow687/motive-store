@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Heart } from "lucide-react";
-import { PRODUCTS } from "../data/products";
 import { useStore } from "../context/StoreContext";
 import type { Category, Product } from "../types/product";
 
@@ -93,7 +92,7 @@ const PHOTO_VIEWS = [
 ];
 
 export default function ProductDetailModal() {
-  const { activeProduct, openProduct, closeProduct, saved, toggleSaved } = useStore();
+  const { products, activeProduct, openProduct, closeProduct, saved, toggleSaved } = useStore();
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState<string>("");
   const [photoIdx, setPhotoIdx] = useState(0);
@@ -121,7 +120,7 @@ export default function ProductDetailModal() {
 
   const pairsWellWith = useMemo(() => {
     if (!activeProduct) return [];
-    const others = PRODUCTS.filter(
+    const others = products.filter(
       (item) => item.id !== activeProduct.id && item.category !== activeProduct.category && !item.forKids === !activeProduct.forKids
     );
     const seen = new Set<Category>();
@@ -134,7 +133,7 @@ export default function ProductDetailModal() {
       if (picked.length === 3) break;
     }
     if (picked.length < 3) {
-      for (const item of PRODUCTS) {
+      for (const item of products) {
         if (item.id !== activeProduct.id && !picked.some((x) => x.id === item.id)) {
           picked.push(item);
         }
@@ -142,7 +141,7 @@ export default function ProductDetailModal() {
       }
     }
     return picked;
-  }, [activeProduct]);
+  }, [activeProduct, products]);
 
   if (!activeProduct) return null;
 
