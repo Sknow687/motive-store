@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { getRedirectResult, onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
 import type { Product } from "../types/product";
 import { PRODUCTS } from "../data/products";
 import { isValidRegion, type RegionCode } from "../components/LocationPage";
 import { isOwnerEmail } from "../config/owner";
-import { signOutFirebase } from "../config/firebase";
+import { auth, signOutFirebase } from "../config/firebase";
 
 export interface User {
   first: string;
@@ -166,6 +167,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Ignore storage errors
     }
   }, [seasonalTheme]);
+
+  useEffect(() => {
+    const syncFirebaseUser = (fbUser: FirebaseUser | null) => {
+      if (!fbUser) return;
+      const gEmail = fbUser.email ?? "";
+      const displayName = (fbUser.displayName ?? "").trim();
+      const [first = "", ...rest] = displayName ? displayName.split(/\s+/) : [];
+      const last = rest.join(" ");
+      setUserState({
+        first: first || (gEmail ? gEmail.split("@")[0] : "MOTIVE Member"),
+        last,
+        email: gEmail,
+      });
+    };
+
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) {
+          syncFirebaseUser(result.user);
+        }
+      })
+      .catch(() => {
+        // Ignore transient redirect resolution errors
+      });
+
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      if (fbUser) {
+        syncFirebaseUser(fbUser);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const persistCatalog = (next: Product[]) => {
     try {

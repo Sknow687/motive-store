@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { signInWithPopup } from "firebase/auth";
+import { signInWithRedirect } from "firebase/auth";
 import { ChevronLeft, KeyRound, Percent } from "lucide-react";
 import CircularBadge from "./CircularBadge";
 import { isOwnerEmail } from "../config/owner";
@@ -287,37 +287,13 @@ export default function SignInFlow({
     setError("");
     setGoogleLoading(true);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
-      const gUser = cred.user;
-      const gEmail = gUser.email ?? "";
-      const displayName = (gUser.displayName ?? "").trim();
-      const [first = "", ...rest] = displayName ? displayName.split(/\s+/) : [];
-      const last = rest.join(" ");
-      setUser({
-        first: first || (gEmail ? gEmail.split("@")[0] : "MOTIVE Member"),
-        last,
-        email: gEmail,
-      });
-      onComplete("member", gEmail);
+      await signInWithRedirect(auth, googleProvider);
     } catch (err: unknown) {
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? String((err as { code?: unknown }).code)
-          : "";
-      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
-        setGoogleLoading(false);
-        return;
-      }
-      if (code === "auth/popup-blocked") {
-        setError("Sign-in popup was blocked by your browser. Please allow popups and try again.");
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Could not complete Google Sign-In. Please try again."
-        );
-      }
-    } finally {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Could not complete Google Sign-In. Please try again."
+      );
       setGoogleLoading(false);
     }
   };
