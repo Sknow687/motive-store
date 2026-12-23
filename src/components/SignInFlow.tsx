@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { signInWithPopup } from "firebase/auth";
 import { ChevronLeft, KeyRound, Percent } from "lucide-react";
 import CircularBadge from "./CircularBadge";
 import { isOwnerEmail } from "../config/owner";
-import { isFirebaseConfigured, signInWithGoogle } from "../config/firebase";
+import { auth, googleProvider } from "../config/firebase";
 import { useStore } from "../context/StoreContext";
 
 type Step = "email" | "code" | "passkey";
@@ -286,7 +287,7 @@ export default function SignInFlow({
     setError("");
     setGoogleLoading(true);
     try {
-      const cred = await signInWithGoogle();
+      const cred = await signInWithPopup(auth, googleProvider);
       const gUser = cred.user;
       const gEmail = gUser.email ?? "";
       const displayName = (gUser.displayName ?? "").trim();
@@ -307,20 +308,7 @@ export default function SignInFlow({
         setGoogleLoading(false);
         return;
       }
-      if (
-        !isFirebaseConfigured ||
-        code === "auth/api-key-not-valid" ||
-        code === "auth/invalid-api-key" ||
-        code === "auth/configuration-not-found"
-      ) {
-        setError(
-          "Google Sign-In requires your Firebase project config inside src/config/firebase.ts."
-        );
-      } else if (code === "auth/unauthorized-domain") {
-        setError(
-          "Add this preview domain under Firebase Console -> Authentication -> Settings -> Authorized domains."
-        );
-      } else if (code === "auth/popup-blocked") {
+      if (code === "auth/popup-blocked") {
         setError("Sign-in popup was blocked by your browser. Please allow popups and try again.");
       } else {
         setError(
