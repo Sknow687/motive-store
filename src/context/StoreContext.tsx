@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { getRedirectResult, onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
+import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
 import type { Product } from "../types/product";
 import { PRODUCTS } from "../data/products";
 import { isValidRegion, type RegionCode } from "../components/LocationPage";
@@ -181,16 +181,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         email: gEmail,
       });
     };
-
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result?.user) {
-          syncFirebaseUser(result.user);
-        }
-      })
-      .catch(() => {
-        // Ignore transient redirect resolution errors
-      });
 
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (fbUser) {
