@@ -10,6 +10,7 @@ export interface User {
   first: string;
   last: string;
   email: string;
+  photo?: string;
 }
 
 export type SeasonalTheme =
@@ -122,6 +123,21 @@ function readCatalog(): Product[] {
   }
 }
 
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    const json = new TextDecoder().decode(bytes);
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
 function readSeasonalTheme(): SeasonalTheme {
   try {
     const raw = localStorage.getItem(SEASONAL_STORAGE_KEY) as SeasonalTheme | null;
@@ -169,6 +185,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [seasonalTheme]);
 
   useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.includes("id_token=")) {
+      const hashParams = new URLSearchParams(hash.slice(1));
+      const idToken = hashParams.get("id_token");
+      if (idToken) {
+        const payload = decodeJwtPayload(idToken);
+        if (payload) {
+          const email = typeof payload.email === "string" ? payload.email : "";
+          const givenName = typeof payload.given_name === "string" ? payload.given_name.trim() : "";
+          const familyName = typeof payload.family_name === "string" ? payload.family_name.trim() : "";
+          const fullName = typeof payload.name === "string" ? payload.name.trim() : "";
+          const [splitFirst = "", ...splitRest] = fullName ? fullName.split(/\s+/) : [];
+          const first = givenName || splitFirst || (email ? email.split("@")[0] : "MOTIVE Member");
+          const last = familyName || splitRest.join(" ");
+          const photo = typeof payload.picture === "string" ? payload.picture : undefined;
+          setUserState({ first, last, email, photo });
+        }
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    }
+
     const syncFirebaseUser = (fbUser: FirebaseUser | null) => {
       if (!fbUser) return;
       const gEmail = fbUser.email ?? "";
@@ -179,6 +216,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         first: first || (gEmail ? gEmail.split("@")[0] : "MOTIVE Member"),
         last,
         email: gEmail,
+        photo: fbUser.photoURL ?? undefined,
       });
     };
 

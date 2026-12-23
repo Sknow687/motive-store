@@ -48,7 +48,16 @@ export default function SignInModal() {
           {user ? (
             <div className="text-center my-auto py-4">
               <div className="flex justify-center mb-5">
-                <CircularBadge size={92} />
+                {user.photo ? (
+                  <img
+                    src={user.photo}
+                    alt={[user.first, user.last].filter(Boolean).join(" ") || user.email}
+                    referrerPolicy="no-referrer"
+                    className="w-[88px] h-[88px] rounded-full object-cover border border-neutral-200"
+                  />
+                ) : (
+                  <CircularBadge size={92} />
+                )}
               </div>
               <h2 className="text-[26px] font-bold tracking-tight text-neutral-900 mb-2">
                 You're signed in
