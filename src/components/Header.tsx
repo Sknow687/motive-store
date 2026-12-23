@@ -69,7 +69,7 @@ export default function Header() {
 
       {/* Top utility & main navigation row */}
       <div className="border-b border-neutral-200 relative">
-        <div className="w-full px-6 h-16 lg:h-14 py-0 flex items-center justify-between gap-4">
+        <div className="w-full px-10 py-5 flex items-center justify-between gap-6">
           <div className="flex items-center gap-2 shrink-0">
             <button className="lg:hidden p-1" aria-label="Menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen((v) => !v)}>
               {mobileOpen ? <X size={22} /> : <Menu size={22} />}
@@ -77,7 +77,7 @@ export default function Header() {
             <button onClick={() => pick("Shop the Season")} aria-label="MOTIVE home"><Logo responsiveHeader /></button>
           </div>
 
-          <nav className="hidden lg:flex items-center lg:gap-5 xl:gap-8 text-[15px] font-medium text-neutral-900">
+          <nav className="hidden lg:flex items-center gap-8 text-[15px] font-medium text-neutral-900">
             {NAV_LINKS.map((label) => {
               const isHighlighted = hoveredMenu === label || category === label;
               return (
@@ -129,7 +129,7 @@ export default function Header() {
       </div>
 
       {/* Second sub-header row */}
-      <div className="border-b border-neutral-200 bg-white px-6 lg:px-12 py-3.5 lg:py-4 flex items-center justify-between gap-3 overflow-x-auto">
+      <div className="border-b border-neutral-200 bg-white px-10 py-5 flex items-center justify-between gap-4 overflow-x-auto">
         <span className="text-[20px] md:text-[24px] lg:text-[26px] font-black tracking-tight text-[#111111] whitespace-nowrap">FIND WHAT MOVES YOU</span>
         <div className="flex items-center gap-2 shrink-0">
           {QUICK_FILTERS.map((label) => (
