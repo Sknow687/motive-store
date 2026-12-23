@@ -69,7 +69,7 @@ export default function Header() {
 
       {/* Top utility & main navigation row */}
       <div className="border-b border-neutral-200 relative">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 h-16 lg:h-20 flex items-center justify-between gap-4">
+        <div className="w-full px-6 h-16 lg:h-14 py-0 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 shrink-0">
             <button className="lg:hidden p-1" aria-label="Menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen((v) => !v)}>
               {mobileOpen ? <X size={22} /> : <Menu size={22} />}
