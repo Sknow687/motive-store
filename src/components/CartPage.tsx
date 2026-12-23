@@ -55,7 +55,7 @@ export default function CartPage() {
                 <div key={p.id} className="flex items-center gap-4 py-5">
                   <div className="w-20 h-20 bg-[#F4F4F5] shrink-0 flex items-center justify-center">
                     {p.image ? (
-                      <img src={p.image} alt={p.title} className="w-full h-full object-contain p-1" />
+                      <img src={p.image} alt={p.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-[9px] text-neutral-400 text-center px-1">No image</span>
                     )}

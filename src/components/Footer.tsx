@@ -28,7 +28,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-white border-t border-neutral-200">
-      <div className="max-w-7xl mx-auto px-8 pt-14 pb-12">
+      <div className="max-w-5xl mx-auto px-8 pt-14 pb-12">
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-8">
           {Object.entries(COLUMNS).map(([heading, links]) => (
             <div key={heading}>

@@ -2,47 +2,91 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Check } from "lucide-react";
 import { PRODUCTS } from "../data/products";
 import { useStore } from "../context/StoreContext";
-import type { Product } from "../types/product";
+import type { Category, Product } from "../types/product";
 
 import giftGuidesImg from "../assets/images/gift_guides_card_1798033057622.jpg";
 import exploreCatalogImg from "../assets/images/explore_catalog_card_1798033058672.jpg";
 import archiveCollabImg from "../assets/images/archive_collab_banner_1798033059309.jpg";
 import winterJacketsImg from "../assets/images/winter_jackets_tile_1798033059201.jpg";
+import winterSnowImg from "../assets/images/winter_snow_tile_1798041897790.jpg";
 import winterBootsImg from "../assets/images/winter_boots_tile_1798033060290.jpg";
 import dailyRotationImg from "../assets/images/daily_rotation_banner_1798033060176.jpg";
 
 type TabKey = "Women's" | "Men's" | "Kids'";
 const TABS: TabKey[] = ["Women's", "Men's", "Kids'"];
+const CATEGORY_ORDER: Category[] = ["Outerwear", "Footwear", "Fleece", "Winter Boots", "Bags & Gear"];
+
+function defaultSwatches(product: Product): string[] {
+  if (product.colorways?.length) return product.colorways;
+  switch (product.category) {
+    case "Outerwear":
+      return ["#111111", "#4A543E", "#374151"];
+    case "Fleece":
+      return ["#27272A", "#6B7280", "#5C4B3B"];
+    case "Winter Boots":
+      return ["#1C1917", "#78716C", "#44403C"];
+    case "Bags & Gear":
+      return ["#111111", "#3F3F46", "#1E4D3B"];
+    default:
+      return ["#FFFFFF", "#111111", "#9CA3AF"];
+  }
+}
+
+function interleaveByCategory(items: Product[], reverseFirst = false): Product[] {
+  const buckets = new Map<Category, Product[]>();
+  const order = reverseFirst ? ["Footwear", "Outerwear", "Winter Boots", "Fleece", "Bags & Gear"] as Category[] : CATEGORY_ORDER;
+  for (const cat of order) buckets.set(cat, []);
+  for (const p of items) {
+    const bucket = buckets.get(p.category);
+    if (bucket) bucket.push(p);
+  }
+  const result: Product[] = [];
+  let added = true;
+  let round = 0;
+  while (added) {
+    added = false;
+    for (const cat of order) {
+      const bucket = buckets.get(cat) ?? [];
+      if (round < bucket.length) {
+        result.push(bucket[round]);
+        added = true;
+      }
+    }
+    round += 1;
+  }
+  return result;
+}
 
 function CarouselCard({
   product,
   showTopSeller = false,
-  widthClass = "w-[46vw] sm:w-[30vw] lg:w-[calc((100%-80px)/6)]",
 }: {
   product: Product;
   showTopSeller?: boolean;
-  widthClass?: string;
 }) {
   const { saved, toggleSaved, openProduct } = useStore();
   const isSaved = saved.includes(product.id);
+  const swatches = defaultSwatches(product);
+  const [selectedSwatch, setSelectedSwatch] = useState(0);
 
   return (
-    <article className={`${widthClass} shrink-0 flex flex-col snap-start`}>
+    <article className="w-[46vw] sm:w-[30vw] lg:w-[calc((100%-60px)/6)] shrink-0 flex flex-col snap-start">
       <div className="relative group">
         <button
+          type="button"
           onClick={() => openProduct(product)}
           aria-label={`View ${product.title}`}
-          className="block w-full aspect-[3/4] bg-[#F4F4F5] rounded-none overflow-hidden"
+          className="block w-full aspect-[3/4] bg-[#F4F4F5] rounded-none overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
         >
           {product.image ? (
             <img
               src={product.image}
               alt={product.title}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-105"
+              className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-3 text-center transition-transform duration-500 ease-out group-hover:scale-105">
+            <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-3 text-center">
               <span className="text-[10px] font-bold tracking-widest uppercase text-neutral-400">
                 {product.brand}
               </span>
@@ -58,30 +102,39 @@ function CarouselCard({
         )}
 
         <button
+          type="button"
           onClick={() => toggleSaved(product.id)}
           aria-pressed={isSaved}
           aria-label={isSaved ? `Remove ${product.title} from bag` : `Save ${product.title} to bag`}
-          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center bg-white hover:bg-neutral-100 rounded-none border border-neutral-200 transition-colors"
+          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center bg-white hover:bg-neutral-100 rounded-none border border-neutral-200 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#111111]"
         >
           {isSaved ? <Check size={14} strokeWidth={2} /> : <Plus size={14} strokeWidth={2} />}
         </button>
       </div>
 
-      {!!product.colorways?.length && (
-        <div className="flex gap-1.5 mt-2.5">
-          {product.colorways.map((c) => (
-            <span
-              key={c}
-              className="w-2.5 h-2.5 rounded-none"
-              style={{ background: c, border: "1px solid #E5E5E5" }}
-            />
-          ))}
-        </div>
-      )}
+      <div className="flex items-center gap-1.5 mt-2.5" role="group" aria-label={`Color options for ${product.title}`}>
+        {swatches.map((color, idx) => (
+          <button
+            key={color}
+            type="button"
+            onClick={() => setSelectedSwatch(idx)}
+            aria-label={`Select color ${idx + 1}`}
+            aria-pressed={selectedSwatch === idx}
+            className={`w-2.5 h-2.5 rounded-none transition-shadow ${
+              selectedSwatch === idx ? "ring-1 ring-[#111111] ring-offset-1" : "border border-neutral-300"
+            }`}
+            style={{ backgroundColor: color }}
+          />
+        ))}
+      </div>
 
-      <button onClick={() => openProduct(product)} className="text-left mt-2">
-        <p className="text-[11px] text-neutral-500">{product.brand}</p>
-        <h3 className="text-[13px] font-bold text-[#111111] leading-snug line-clamp-2">
+      <button
+        type="button"
+        onClick={() => openProduct(product)}
+        className="text-left mt-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+      >
+        <p className="text-[11px] lg:text-[12px] text-neutral-500 truncate">{product.brand}</p>
+        <h3 className="text-[13px] lg:text-[14px] xl:text-[15px] font-bold text-[#111111] leading-snug line-clamp-2">
           {product.title}
         </h3>
       </button>
@@ -100,20 +153,18 @@ export default function HomeSections() {
   const totalPages = 4;
 
   const getTabProducts = (tab: TabKey): Product[] => {
-    if (tab === "Kids'") return PRODUCTS.filter((p) => !!p.forKids);
+    if (tab === "Kids'") {
+      return interleaveByCategory(PRODUCTS.filter((p) => !!p.forKids)).slice(0, 24);
+    }
     const adult = PRODUCTS.filter((p) => !p.forKids);
     if (tab === "Women's") {
-      // Surface outerwear & footwear rotation first for Women's tab
-      return [...adult].sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew));
+      return interleaveByCategory(adult, false).slice(0, 24);
     }
-    return adult;
+    return interleaveByCategory([...adult].reverse(), true).slice(0, 24);
   };
 
   const tabProducts = getTabProducts(activeTab);
-  const holidayFavorites = [
-    ...PRODUCTS.filter((p) => p.isNew),
-    ...PRODUCTS.filter((p) => !p.isNew).slice(0, 6),
-  ];
+  const holidayFavorites = interleaveByCategory(PRODUCTS.filter((p) => p.isNew)).slice(0, 18);
 
   const jumpToCategory = (category: string) => {
     setQuery("");
@@ -132,7 +183,7 @@ export default function HomeSections() {
     if (!el) return;
     const next = Math.min(totalPages, Math.max(1, page + dir));
     setPage(next);
-    el.scrollBy({ left: dir * Math.max(320, el.clientWidth * 0.75), behavior: "smooth" });
+    el.scrollBy({ left: dir * Math.max(320, el.clientWidth * 0.85), behavior: "smooth" });
   };
 
   const handleTopScroll = () => {
@@ -150,13 +201,13 @@ export default function HomeSections() {
   const scrollHoliday = (dir: -1 | 1) => {
     const el = holidayCarouselRef.current;
     if (!el) return;
-    el.scrollBy({ left: dir * Math.max(320, el.clientWidth * 0.75), behavior: "smooth" });
+    el.scrollBy({ left: dir * Math.max(320, el.clientWidth * 0.85), behavior: "smooth" });
   };
 
   return (
-    <div id="shop" className="bg-white" style={{ scrollMarginTop: 140 }}>
+    <div id="shop" className="w-full max-w-none bg-white" style={{ scrollMarginTop: 140 }}>
       {/* 1. Tabbed Horizontal Product Carousel */}
-      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-12 lg:py-14">
+      <section className="w-full max-w-none px-6 lg:px-8 py-12 lg:py-16">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-1.5" role="tablist" aria-label="Featured collections">
             {TABS.map((tab) => {
@@ -164,6 +215,7 @@ export default function HomeSections() {
               return (
                 <button
                   key={tab}
+                  type="button"
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => {
@@ -171,7 +223,7 @@ export default function HomeSections() {
                     setPage(1);
                     topCarouselRef.current?.scrollTo({ left: 0, behavior: "smooth" });
                   }}
-                  className={`px-5 py-2.5 text-[12px] font-semibold rounded-none transition-colors whitespace-nowrap ${
+                  className={`px-5 py-2.5 text-[12px] font-semibold rounded-none transition-colors whitespace-nowrap shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
                     isActive
                       ? "bg-[#1C1C1C] text-white"
                       : "bg-[#F4F4F5] text-[#111111] hover:bg-neutral-200"
@@ -185,6 +237,7 @@ export default function HomeSections() {
 
           <div className="hidden sm:flex items-center gap-1">
             <button
+              type="button"
               onClick={() => scrollTopByPage(-1)}
               aria-label="Previous products"
               className="w-8 h-8 border border-neutral-200 hover:border-[#111111] flex items-center justify-center rounded-none transition-colors"
@@ -192,6 +245,7 @@ export default function HomeSections() {
               <ChevronLeft size={16} strokeWidth={1.75} />
             </button>
             <button
+              type="button"
               onClick={() => scrollTopByPage(1)}
               aria-label="Next products"
               className="w-8 h-8 border border-neutral-200 hover:border-[#111111] flex items-center justify-center rounded-none transition-colors"
@@ -204,16 +258,15 @@ export default function HomeSections() {
         <div
           ref={topCarouselRef}
           onScroll={handleTopScroll}
-          className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth"
+          className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {tabProducts.map((p, idx) => (
-            <CarouselCard key={p.id} product={p} showTopSeller={idx < 4 || !!p.isNew} />
+            <CarouselCard key={`${activeTab}-${p.id}`} product={p} showTopSeller={idx < 6 || !!p.isNew} />
           ))}
         </div>
 
-        {/* Clean pagination dots + 1 / 4 counter */}
         <div className="mt-6 flex items-center justify-center gap-3">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
+          <div className="flex items-center gap-1.5">
             {Array.from({ length: totalPages }).map((_, idx) => {
               const pNum = idx + 1;
               return (
@@ -228,8 +281,9 @@ export default function HomeSections() {
                     el.scrollTo({ left: (idx / (totalPages - 1)) * maxScroll, behavior: "smooth" });
                   }}
                   aria-label={`Go to page ${pNum}`}
+                  aria-current={page === pNum ? "true" : undefined}
                   className={`h-1.5 rounded-none transition-colors ${
-                    page === pNum ? "w-5 bg-[#111111]" : "w-1.5 bg-neutral-300"
+                    page === pNum ? "w-5 bg-[#111111]" : "w-1.5 bg-neutral-300 hover:bg-neutral-500"
                   }`}
                 />
               );
@@ -242,12 +296,12 @@ export default function HomeSections() {
       </section>
 
       {/* 2. Olive-Slate Gift & Catalog Split Banner */}
-      <section className="w-full bg-[#4A543E] rounded-none py-10 lg:py-14 px-6 lg:px-10">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-[26px] lg:text-[34px] font-bold text-white tracking-tight text-center mb-8">
+      <section className="w-full max-w-none bg-[#4A543E] rounded-none py-10 lg:py-16 px-6 lg:px-8">
+        <div className="w-full max-w-none">
+          <h2 className="text-[26px] lg:text-[40px] xl:text-[46px] font-bold text-white tracking-tight text-center mb-8 lg:mb-10 [text-wrap:balance]">
             Too late to ship? Not too late to gift.
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
             <div className="relative aspect-square rounded-none overflow-hidden group bg-[#2F3628]">
               <img
                 src={giftGuidesImg}
@@ -257,8 +311,9 @@ export default function HomeSections() {
               />
               <div className="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition-colors flex items-center justify-center">
                 <button
+                  type="button"
                   onClick={() => jumpToCategory("Shop the Season")}
-                  className="bg-white hover:bg-neutral-100 text-[#111111] text-[12px] font-bold tracking-wide px-7 py-3 rounded-none transition-colors"
+                  className="bg-white hover:bg-neutral-100 text-[#111111] text-[12px] font-bold tracking-wide px-7 py-3 rounded-none transition-colors whitespace-nowrap"
                 >
                   Shop Gift Guides
                 </button>
@@ -274,8 +329,9 @@ export default function HomeSections() {
               />
               <div className="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition-colors flex items-center justify-center">
                 <button
+                  type="button"
                   onClick={() => jumpToCategory("Shop All")}
-                  className="bg-white hover:bg-neutral-100 text-[#111111] text-[12px] font-bold tracking-wide px-7 py-3 rounded-none transition-colors"
+                  className="bg-white hover:bg-neutral-100 text-[#111111] text-[12px] font-bold tracking-wide px-7 py-3 rounded-none transition-colors whitespace-nowrap"
                 >
                   Explore Catalog
                 </button>
@@ -286,7 +342,7 @@ export default function HomeSections() {
       </section>
 
       {/* 3. Full-Bleed Dark Editorial Collaboration Banner */}
-      <section className="relative w-full h-[520px] rounded-none overflow-hidden bg-[#182028]">
+      <section className="relative w-full max-w-none h-[520px] lg:min-h-[78vh] lg:h-[78vh] rounded-none overflow-hidden bg-[#182028]">
         <img
           src={archiveCollabImg}
           alt="Solitary figure in matte black down puffer jacket overlooking misty coastal basalt cliffs"
@@ -294,16 +350,17 @@ export default function HomeSections() {
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/10" />
-        <div className="relative h-full max-w-7xl mx-auto px-6 lg:px-12 pb-12 lg:pb-14 flex flex-col justify-end items-start">
-          <p className="text-[18px] lg:text-[22px] font-black tracking-[0.14em] uppercase text-white">
+        <div className="relative h-full w-full max-w-none px-6 lg:px-12 pb-12 lg:pb-16 flex flex-col justify-end items-start">
+          <p className="text-[18px] lg:text-[28px] xl:text-[32px] font-black tracking-[0.14em] uppercase text-white">
             MOTIVE // ARCHIVE
           </p>
-          <p className="text-[14px] lg:text-[15px] text-neutral-200 max-w-md mt-3 mb-6 leading-relaxed">
+          <p className="text-[14px] lg:text-[16px] xl:text-[18px] text-neutral-200 max-w-md lg:max-w-xl mt-3 mb-6 lg:mb-8 leading-relaxed">
             Cold weather comfort. Contouring silhouettes. This limited rotation brings back the heat at every turn.
           </p>
           <button
+            type="button"
             onClick={() => jumpToCategory("Shop the Season")}
-            className="border border-white/90 bg-black/30 hover:bg-white hover:text-[#111111] text-white text-[12px] font-semibold tracking-wide px-6 py-3 rounded-none transition-colors"
+            className="border border-white/90 bg-black/30 hover:bg-white hover:text-[#111111] text-white text-[12px] lg:text-[13px] font-semibold tracking-wide px-6 lg:px-8 py-3 rounded-none transition-colors whitespace-nowrap"
           >
             Shop the Limited Collection
           </button>
@@ -311,12 +368,11 @@ export default function HomeSections() {
       </section>
 
       {/* 4. 3-Column Category Feature Strip */}
-      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
-        <h2 className="text-[24px] lg:text-[28px] font-black tracking-tight text-[#111111] mb-6">
+      <section className="w-full max-w-none px-6 lg:px-8 py-14 lg:py-16">
+        <h2 className="text-[24px] lg:text-[34px] xl:text-[38px] font-black tracking-tight text-[#111111] mb-6 lg:mb-8 [text-wrap:balance]">
           Winter favorites that get them outside.
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {/* Tile 1: Jackets */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5">
           <div className="relative aspect-[4/5] rounded-none overflow-hidden group bg-[#242B27]">
             <img
               src={winterJacketsImg}
@@ -327,51 +383,34 @@ export default function HomeSections() {
             <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="absolute inset-x-0 bottom-6 flex justify-center">
               <button
-                onClick={() => jumpToQuery("Jacket")}
-                className="bg-black/65 backdrop-blur-sm hover:bg-white hover:text-[#111111] border border-white/40 text-white text-[12px] font-semibold tracking-wide px-7 py-2.5 rounded-none transition-colors"
+                type="button"
+                onClick={() => jumpToQuery("Jackets")}
+                className="bg-black/65 backdrop-blur-sm hover:bg-white hover:text-[#111111] border border-white/40 text-white text-[12px] font-semibold tracking-wide px-7 py-2.5 rounded-none transition-colors whitespace-nowrap"
               >
                 Jackets
               </button>
             </div>
           </div>
 
-          {/* Tile 2: Snow (architectural contour visual) */}
-          <div className="relative aspect-[4/5] rounded-none overflow-hidden group bg-gradient-to-b from-[#2B3742] via-[#3E4F5C] to-[#1A232B]">
-            <svg
-              className="absolute inset-0 w-full h-full opacity-35 transition-transform duration-700 ease-out group-hover:scale-105"
-              viewBox="0 0 400 500"
-              preserveAspectRatio="xMidYMid slice"
-              aria-hidden="true"
-            >
-              <g fill="none" stroke="#E2E8F0" strokeWidth="1.2">
-                <path d="M-20,120 C80,60 160,150 260,90 C320,55 370,110 420,80" />
-                <path d="M-20,175 C90,115 170,210 275,145 C330,110 380,165 420,135" />
-                <path d="M-20,235 C75,180 185,270 285,205 C340,170 380,225 420,195" />
-                <path d="M-20,295 C95,240 190,325 290,265 C345,230 385,285 420,255" />
-                <path d="M-20,355 C85,305 180,385 280,330 C340,295 385,345 420,320" />
-                <path d="M-20,415 C100,370 195,445 300,390 C350,360 390,410 420,385" />
-              </g>
-            </svg>
-            <div className="absolute inset-x-0 top-10 px-6 text-center">
-              <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-neutral-300">
-                Sub-Zero Layers
-              </p>
-              <p className="text-[28px] font-black tracking-tight text-white mt-2">
-                Alpine Ready
-              </p>
-            </div>
+          <div className="relative aspect-[4/5] rounded-none overflow-hidden group bg-[#2B3742]">
+            <img
+              src={winterSnowImg}
+              alt="Figure in charcoal waterproof snow shell standing among snow-covered alpine evergreens"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            />
             <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="absolute inset-x-0 bottom-6 flex justify-center">
               <button
-                onClick={() => jumpToQuery("The North Face")}
-                className="bg-black/65 backdrop-blur-sm hover:bg-white hover:text-[#111111] border border-white/40 text-white text-[12px] font-semibold tracking-wide px-7 py-2.5 rounded-none transition-colors"
+                type="button"
+                onClick={() => jumpToQuery("Fleece")}
+                className="bg-black/65 backdrop-blur-sm hover:bg-white hover:text-[#111111] border border-white/40 text-white text-[12px] font-semibold tracking-wide px-7 py-2.5 rounded-none transition-colors whitespace-nowrap"
               >
                 Snow
               </button>
             </div>
           </div>
 
-          {/* Tile 3: Boots */}
           <div className="relative aspect-[4/5] rounded-none overflow-hidden group bg-[#1D2022]">
             <img
               src={winterBootsImg}
@@ -382,8 +421,9 @@ export default function HomeSections() {
             <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
             <div className="absolute inset-x-0 bottom-6 flex justify-center">
               <button
-                onClick={() => jumpToCategory("Footwear")}
-                className="bg-black/65 backdrop-blur-sm hover:bg-white hover:text-[#111111] border border-white/40 text-white text-[12px] font-semibold tracking-wide px-7 py-2.5 rounded-none transition-colors"
+                type="button"
+                onClick={() => jumpToQuery("Winter Boots")}
+                className="bg-black/65 backdrop-blur-sm hover:bg-white hover:text-[#111111] border border-white/40 text-white text-[12px] font-semibold tracking-wide px-7 py-2.5 rounded-none transition-colors whitespace-nowrap"
               >
                 Boots
               </button>
@@ -393,7 +433,7 @@ export default function HomeSections() {
       </section>
 
       {/* 5a. Full-Bleed Warm Earth-Tone Lifestyle Banner */}
-      <section className="relative w-full h-[460px] lg:h-[520px] rounded-none overflow-hidden bg-[#5C4B3B]">
+      <section className="relative w-full max-w-none h-[460px] lg:min-h-[70vh] lg:h-[70vh] rounded-none overflow-hidden bg-[#5C4B3B]">
         <img
           src={dailyRotationImg}
           alt="Figure walking across sunlit warm-concrete urban plaza wearing earth-tone fleece and sneakers"
@@ -401,13 +441,14 @@ export default function HomeSections() {
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
-        <div className="relative h-full max-w-7xl mx-auto px-6 lg:px-12 pb-12 lg:pb-14 flex flex-col justify-end items-start">
-          <h2 className="text-[32px] lg:text-[42px] font-bold tracking-tight text-white leading-tight max-w-md">
+        <div className="relative h-full w-full max-w-none px-6 lg:px-12 pb-12 lg:pb-16 flex flex-col justify-end items-start">
+          <h2 className="text-[32px] lg:text-[50px] xl:text-[58px] font-bold tracking-tight text-white leading-tight max-w-md lg:max-w-xl [text-wrap:balance]">
             Elevate your daily rotation.
           </h2>
           <button
+            type="button"
             onClick={() => jumpToCategory("Shop All")}
-            className="mt-5 border border-white/90 bg-black/30 hover:bg-white hover:text-[#111111] text-white text-[12px] font-semibold tracking-wide px-6 py-3 rounded-none transition-colors"
+            className="mt-5 lg:mt-7 border border-white/90 bg-black/30 hover:bg-white hover:text-[#111111] text-white text-[12px] lg:text-[13px] font-semibold tracking-wide px-6 lg:px-8 py-3 rounded-none transition-colors whitespace-nowrap"
           >
             Shop the Collection
           </button>
@@ -415,13 +456,14 @@ export default function HomeSections() {
       </section>
 
       {/* 5b. Second Horizontal Product Carousel: Holiday Favorites */}
-      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <h2 className="text-[22px] lg:text-[26px] font-black tracking-tight text-[#111111]">
+      <section className="w-full max-w-none px-6 lg:px-8 py-14 lg:py-16">
+        <div className="flex items-center justify-between gap-4 mb-6 lg:mb-8">
+          <h2 className="text-[22px] lg:text-[30px] xl:text-[34px] font-black tracking-tight text-[#111111]">
             Holiday Favorites
           </h2>
           <div className="flex items-center gap-1">
             <button
+              type="button"
               onClick={() => scrollHoliday(-1)}
               aria-label="Previous holiday favorites"
               className="w-8 h-8 border border-neutral-200 hover:border-[#111111] flex items-center justify-center rounded-none transition-colors"
@@ -429,6 +471,7 @@ export default function HomeSections() {
               <ChevronLeft size={16} strokeWidth={1.75} />
             </button>
             <button
+              type="button"
               onClick={() => scrollHoliday(1)}
               aria-label="Next holiday favorites"
               className="w-8 h-8 border border-neutral-200 hover:border-[#111111] flex items-center justify-center rounded-none transition-colors"
@@ -440,30 +483,32 @@ export default function HomeSections() {
 
         <div
           ref={holidayCarouselRef}
-          className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth"
+          className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {holidayFavorites.map((p) => (
-            <CarouselCard key={p.id} product={p} showTopSeller={!!p.isNew} />
+            <CarouselCard key={`holiday-${p.id}`} product={p} showTopSeller={!!p.isNew} />
           ))}
         </div>
       </section>
 
       {/* 5c. Deep Forest-Green Curated Essentials Banner */}
-      <section className="w-full bg-[#1E4D3B] text-white py-12 lg:py-14 px-6 lg:px-10 rounded-none">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-[24px] lg:text-[32px] font-bold tracking-tight text-white">
+      <section className="w-full max-w-none bg-[#1E4D3B] text-white py-12 lg:py-20 px-6 lg:px-12 rounded-none">
+        <div className="w-full max-w-none mx-auto text-center">
+          <h2 className="text-[24px] lg:text-[38px] xl:text-[42px] font-bold tracking-tight text-white [text-wrap:balance]">
             Gear up for the season. Curated essentials via Amazon.
           </h2>
-          <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-6 lg:mt-8">
             <button
-              onClick={() => jumpToQuery("The North Face")}
-              className="bg-white text-[#111111] hover:bg-neutral-200 text-[12px] font-bold tracking-wide px-6 py-3 rounded-none transition-colors"
+              type="button"
+              onClick={() => jumpToQuery("Jackets")}
+              className="bg-white text-[#111111] hover:bg-neutral-200 text-[12px] lg:text-[13px] font-bold tracking-wide px-6 lg:px-8 py-3 rounded-none transition-colors whitespace-nowrap"
             >
               Shop Outerwear
             </button>
             <button
+              type="button"
               onClick={() => jumpToCategory("Footwear")}
-              className="bg-white text-[#111111] hover:bg-neutral-200 text-[12px] font-bold tracking-wide px-6 py-3 rounded-none transition-colors"
+              className="bg-white text-[#111111] hover:bg-neutral-200 text-[12px] lg:text-[13px] font-bold tracking-wide px-6 lg:px-8 py-3 rounded-none transition-colors whitespace-nowrap"
             >
               Shop Footwear
             </button>
@@ -472,11 +517,11 @@ export default function HomeSections() {
       </section>
 
       {/* 5d. Centered #FindWhatMovesYou Social Strip */}
-      <section className="w-full bg-white py-12 px-6 text-center border-b border-neutral-200">
-        <p className="text-[18px] lg:text-[20px] font-black tracking-tight text-[#111111]">
+      <section className="w-full max-w-none bg-white py-12 lg:py-16 px-6 text-center border-b border-neutral-200">
+        <p className="text-[18px] lg:text-[24px] font-black tracking-tight text-[#111111]">
           #FindWhatMovesYou
         </p>
-        <p className="text-[13px] text-neutral-600 mt-1.5">
+        <p className="text-[13px] lg:text-[15px] text-neutral-600 mt-1.5">
           Share your rotation. Curated daily picks and member highlights.
         </p>
       </section>

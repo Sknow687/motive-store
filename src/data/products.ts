@@ -1,11 +1,32 @@
 import type { Category, Product } from "../types/product";
-import { illustration } from "./illustrations";
+import studioSneakerLow from "../assets/images/studio_sneaker_low_1798041589076.jpg";
+import studioSneakerRunner from "../assets/images/studio_sneaker_runner_1798041590341.jpg";
+import studioPufferJacket from "../assets/images/studio_puffer_jacket_1798041590443.jpg";
+import studioFleecePullover from "../assets/images/studio_fleece_pullover_1798041590202.jpg";
+import studioWinterBoot from "../assets/images/studio_winter_boot_1798041591616.jpg";
+import studioDaypackBag from "../assets/images/studio_daypack_bag_1798041591213.jpg";
 
 /**
  * MOTIVE catalog. Add a row: [category, brand, title, isKids?].
- * Images are original illustrations; replace `image` with licensed photos when you have them.
+ * Images use studio product photography bundled from src/assets/images.
  */
 const TAG = "curatearchive-20";
+const RUNNER_RE = /max|pegasus|vomero|ultraboost|530|2002r|9060|gel|clifton|cloud/i;
+
+function studioPhoto(category: Category, title: string): string {
+  if (category === "Outerwear") return studioPufferJacket;
+  if (category === "Fleece") return studioFleecePullover;
+  if (category === "Winter Boots") return studioWinterBoot;
+  if (category === "Bags & Gear") return studioDaypackBag;
+  if (category === "Footwear") {
+    return RUNNER_RE.test(title) ? studioSneakerRunner : studioSneakerLow;
+  }
+  return studioSneakerLow;
+}
+
+function amazonSearchUrl(search: string): string {
+  return `https://www.amazon.com/s?k=${encodeURIComponent(search).replace(/%20/g, "+")}&tag=${TAG}`;
+}
 
 const ROWS: [Category, string, string, boolean?][] = [
   ["Footwear", "Nike", "Air Force 1 '07"],
@@ -171,7 +192,7 @@ export const PRODUCTS: Product[] = ROWS.map(([category, brand, title, forKids]) 
     forKids,
     isNew: seen[category] <= 6,
     note: "Check sizes, colors and current price on Amazon.",
-    image: illustration(category, title),
-    url: `https://www.amazon.com/s?k=${encodeURIComponent(search)}&tag=${TAG}`,
+    image: studioPhoto(category, title),
+    url: amazonSearchUrl(search),
   };
 });
