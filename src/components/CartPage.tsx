@@ -103,13 +103,9 @@ export default function CartPage() {
             <div className="flex justify-between text-sm mb-2">
               <span>Saved Items ({items.length})</span>
             </div>
-            <div className="flex justify-between text-sm mb-2 text-neutral-600">
+            <div className="flex justify-between text-sm mb-4 text-neutral-600">
               <span>Partner Fulfillment</span>
               <span>Direct via Amazon</span>
-            </div>
-            <div className="flex justify-between text-sm mb-4 text-neutral-600">
-              <span>Estimated Shipping</span>
-              <span>Free via Amazon Prime eligible</span>
             </div>
             <button
               onClick={openAllSavedLinks}

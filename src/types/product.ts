@@ -1,4 +1,4 @@
-export type Category = "Footwear" | "Men's" | "Women's" | "Kids'" | "Bags & Gear";
+export type Category = "Footwear" | "Men's" | "Women's" | "Kids'" | "Bags & Gear" | "Outerwear" | "Fleece" | "Winter Boots";
 
 export interface Product {
   id: string;

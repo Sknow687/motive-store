@@ -42,7 +42,7 @@ export default function ProductDetailModal() {
           {[0, 1].map((i) => (
             <div key={i} className="aspect-square bg-[#F4F4F5] flex items-center justify-center">
               {p.image ? (
-                <img src={p.image} alt={`${p.title} view ${i + 1}`} className="w-full h-full object-contain p-6" />
+                <img src={p.image} alt={`Illustration for ${p.title}`} className="w-full h-full object-contain p-6" />
               ) : (
                 <span className="text-[11px] text-neutral-400">Studio photo {i + 1}</span>
               )}
@@ -54,6 +54,7 @@ export default function ProductDetailModal() {
           <p className="text-[12px] text-neutral-500">{p.brand}</p>
           <h2 className="text-[26px] font-black tracking-tight leading-tight">{p.title}</h2>
           <p className="text-sm text-neutral-600">{p.note}</p>
+          <p className="text-sm font-semibold">Check Price on Amazon</p>
 
           {!!p.colorways?.length && (
             <div>

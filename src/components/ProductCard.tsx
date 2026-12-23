@@ -17,7 +17,8 @@ export default function ProductCard({ product }: { product: Product }) {
           {product.image ? (
             <img
               src={product.image}
-              alt={product.title}
+              alt={`Illustration for ${product.title}`}
+              loading="lazy"
               className="w-full h-full object-contain p-4 transition-transform duration-500 ease-out group-hover:scale-110"
             />
           ) : (
@@ -47,6 +48,7 @@ export default function ProductCard({ product }: { product: Product }) {
       <button onClick={() => openProduct(product)} className="text-left mt-2">
         <p className="text-[12px] text-neutral-500">{product.brand}</p>
         <h3 className="text-[14px] font-medium text-neutral-900 leading-snug">{product.title}</h3>
+        <p className="text-[12px] text-neutral-600 mt-1">Check Price on Amazon</p>
       </button>
     </article>
   );
